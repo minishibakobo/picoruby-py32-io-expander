@@ -6,10 +6,11 @@ Drives the PY32 microcontroller used on the M5Stack StackChan AI Desktop Robot a
 
 ## Installation
 
-Add this line to your PicoRuby build configuration (`build_config/xtensa-esp-picoruby.rb`):
+In the build config of your R2P2-ESP32 checkout (`components/picoruby-esp32/build_config/`), pinned to a
+commit of this repository:
 
 ```ruby
-conf.gem github: 'bash0C7/picoruby-py32-io-expander'
+conf.gem github: 'minishibakobo/picoruby-py32-io-expander', checksum_hash: '<commit of minishibakobo/picoruby-py32-io-expander>'
 ```
 
 ## I2C Address
@@ -18,7 +19,7 @@ conf.gem github: 'bash0C7/picoruby-py32-io-expander'
 
 ## Dependencies
 
-- `picoruby-i2c` (runtime built-in on R2P2-ESP32; shimmed for host tests)
+- `picoruby-i2c`, which is part of PicoRuby
 
 ## Public API
 
@@ -63,16 +64,14 @@ py32.write_led_ram(Array.new(12) { [255, 0, 0] })
 py32.refresh_leds
 ```
 
-## Host tests
+## Development
 
-```bash
-bundle install
-bundle exec rake test
+The repository is a project of [`pico`](https://github.com/minishibakobo/picoruby-selfhost), which needs
+the PicoRuby in `pico.yml`. The tests run on its VM, with a fake I2C bus. They do not check a real chip.
+
+```console
+picorake test   # or rake test
 ```
-
-## mrbgem.rake
-
-The gem declares `add_dependency 'picoruby-i2c'` and `add_test_dependency 'picoruby-picotest'`. Build with [R2P2-ESP32](https://github.com/picoruby/R2P2-ESP32).
 
 ## License
 

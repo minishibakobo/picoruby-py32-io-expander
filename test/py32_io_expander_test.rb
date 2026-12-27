@@ -1,6 +1,6 @@
 require "test_helper"
 
-class FakeI2CHarnessTest < Test::Unit::TestCase
+class FakeI2CHarnessTest < Picotest::Test
   def test_write_records_call
     i2c = FakeI2C.new
     i2c.write(0x6F, 0x24, 0x40)
@@ -34,7 +34,7 @@ class FakeI2CHarnessTest < Test::Unit::TestCase
   end
 end
 
-class PY32WriteRegTest < Test::Unit::TestCase
+class PY32WriteRegTest < Picotest::Test
   def test_write_reg_sends_addr_reg_then_data
     i2c = FakeI2C.new
     py32 = PY32IOExpander.new(i2c)
@@ -52,7 +52,7 @@ class PY32WriteRegTest < Test::Unit::TestCase
   end
 end
 
-class PY32ReadByteTest < Test::Unit::TestCase
+class PY32ReadByteTest < Picotest::Test
   def test_read_byte_returns_integer
     i2c = FakeI2C.new
     i2c.queue_read("\x42".b)
@@ -61,7 +61,7 @@ class PY32ReadByteTest < Test::Unit::TestCase
   end
 end
 
-class PY32SetLedCountTest < Test::Unit::TestCase
+class PY32SetLedCountTest < Picotest::Test
   def test_writes_count_to_REG_LED_CFG
     i2c = FakeI2C.new
     py32 = PY32IOExpander.new(i2c)
@@ -79,7 +79,7 @@ class PY32SetLedCountTest < Test::Unit::TestCase
   end
 end
 
-class PY32WriteLedRamTest < Test::Unit::TestCase
+class PY32WriteLedRamTest < Picotest::Test
   def test_writes_to_REG_LED_RAM_START
     i2c = FakeI2C.new
     py32 = PY32IOExpander.new(i2c)
@@ -125,7 +125,7 @@ class PY32WriteLedRamTest < Test::Unit::TestCase
     i2c = FakeI2C.new
     py32 = PY32IOExpander.new(i2c)
     py32.write_led_ram([[255, 0, 0], [0, 255, 0]])
-    assert_equal 1, i2c.writes.size, "must be one bulk I2C transaction"
+    assert_equal 1, i2c.writes.size
     args = i2c.writes.first[:args]
     assert_equal [0x30, 0x00, 0xF8, 0xE0, 0x07], args
   end
@@ -141,17 +141,17 @@ class PY32WriteLedRamTest < Test::Unit::TestCase
   end
 end
 
-class PY32RefreshLedsTest < Test::Unit::TestCase
+class PY32RefreshLedsTest < Picotest::Test
   def test_reads_REG_LED_CFG_then_writes_with_bit6_set_preserving_existing_count
     i2c = FakeI2C.new
     i2c.queue_read("\x0C".b)
     py32 = PY32IOExpander.new(i2c)
     py32.refresh_leds
-    assert_equal 1, i2c.reads.size, "must read REG_LED_CFG before writing"
+    assert_equal 1, i2c.reads.size
     assert_equal 0x24, i2c.reads.first[:reg]
     w = i2c.writes.first
     assert_equal 0x6F, w[:addr]
-    assert_equal [0x24, 0x4C], w[:args], "preserves count 0x0C + bit6 -> 0x4C"
+    assert_equal [0x24, 0x4C], w[:args]
   end
 
   def test_writes_only_bit6_when_count_is_zero
@@ -162,7 +162,7 @@ class PY32RefreshLedsTest < Test::Unit::TestCase
   end
 end
 
-class PY32SetDirectionTest < Test::Unit::TestCase
+class PY32SetDirectionTest < Picotest::Test
   def test_pin_lt_8_sets_bit_in_REG_GPIO_M_L
     i2c = FakeI2C.new
     py32 = PY32IOExpander.new(i2c)
@@ -198,7 +198,7 @@ class PY32SetDirectionTest < Test::Unit::TestCase
   end
 end
 
-class PY32SetPullModeTest < Test::Unit::TestCase
+class PY32SetPullModeTest < Picotest::Test
   def test_pull_up_clears_pd_then_sets_pu_for_pin_13
     i2c = FakeI2C.new
     py32 = PY32IOExpander.new(i2c)
@@ -226,7 +226,7 @@ class PY32SetPullModeTest < Test::Unit::TestCase
   end
 end
 
-class PY32SetDriveModeTest < Test::Unit::TestCase
+class PY32SetDriveModeTest < Picotest::Test
   def test_push_pull_clears_bit_for_pin_13
     i2c = FakeI2C.new
     py32 = PY32IOExpander.new(i2c)
@@ -255,5 +255,24 @@ class PY32SetDriveModeTest < Test::Unit::TestCase
     py32 = PY32IOExpander.new(i2c)
     py32.set_drive_mode(2, true)
     assert_equal [0x13, 0x04], i2c.writes.first[:args]
+  end
+end
+
+class PY32DigitalWriteTest < Picotest::Test
+  def test_high_sets_the_bit_in_GPIO_O_L_for_pin_lt_8
+    i2c = FakeI2C.new
+    i2c.queue_read("\x80".b)
+    py32 = PY32IOExpander.new(i2c)
+    py32.digital_write(0, true)
+    assert_equal 0x05, i2c.reads.first[:reg]
+    assert_equal [0x05, 0x81], i2c.writes.first[:args]
+  end
+
+  def test_low_clears_the_bit_in_GPIO_O_H_from_pin_8
+    i2c = FakeI2C.new
+    i2c.queue_read("\xFF".b)
+    py32 = PY32IOExpander.new(i2c)
+    py32.digital_write(8, false)
+    assert_equal [0x06, 0xFE], i2c.writes.first[:args]
   end
 end

@@ -12,7 +12,7 @@ Set GPIO 0 (`set_direction(0, true)` + `digital_write(0, true)`) and wait 200 ms
 
 Configure GPIO 13 as push-pull output (`set_direction(13, true)` + `set_drive_mode(13, false)`) during init. This is the data line the PY32 uses to clock out the WS2812 protocol frames.
 
-### `refresh_leds` is read-modify-write — mandatory
+### `refresh_leds` stays read-modify-write
 
 `refresh_leds` reads `REG_LED_CFG` (0x24) first, then ORs in bit 6 (REFRESH_BIT = 0x40) before writing back. This preserves the LED count (bits 5:0) set by `set_led_count`. Writing a plain `0x40` would zero the count and the chip would emit no WS2812 frame (silence, not an error).
 
@@ -35,22 +35,17 @@ If your application initializes PY32IOExpander at cold-boot, do not remove the `
 
 ## PicoRuby compatibility
 
-Per `~/CLAUDE.md`, **avoid** these in `mrblib/*.rb`:
-
-- `defined?` (use `Object.const_defined?(:Sym)` instead)
-- `Hash#fetch`
-- `String#reverse`, `String#rjust`
-- inline `rescue`
-- `proc`, `lambda`
+- Keep these out of `mrblib/`, so that the code also runs on mruby/c: `defined?` (use
+  `Object.const_defined?(:Sym)`), `Hash#fetch`, `String#reverse`, `String#rjust`, inline `rescue`, `proc`,
+  `lambda`. The tests run on mruby only, so they do not catch these.
 
 `sleep_ms` is the cooperative-yield delay. Use it freely — it allows other tasks to run during the wait.
 
-## Host test notes
+## Checks
 
-- `FakeI2C` is defined in `test/test_helper.rb`. No external mock gem is needed.
-- `picoruby-i2c` is a PicoRuby built-in; host tests shim it via `$LOADED_FEATURES << "i2c"`.
-- Run with `bundle exec rake test`.
+`picorake test` or `rake test` runs `test/` on the PicoRuby VM of `pico.lock`. Run it after a change to `mrblib/`
+or `test/`. `pico lock` writes `pico.lock`; do not edit it by hand.
 
 ## PicoRuby on-device require
 
-On device: `require 'py32-io-expander'` (hyphenated, strip `picoruby-` prefix). Underscore form works only in CRuby host context.
+On device: `require 'py32-io-expander'` (hyphenated, strip `picoruby-` prefix). The underscored form works only in host tests.
