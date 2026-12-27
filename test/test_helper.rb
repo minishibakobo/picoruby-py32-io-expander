@@ -1,7 +1,5 @@
 $LOADED_FEATURES << "i2c" unless $LOADED_FEATURES.include?("i2c")
 
-require "test/unit"
-
 class FakeI2C
   attr_reader :writes, :reads
 
@@ -9,25 +7,21 @@ class FakeI2C
     @writes = []
     @reads = []
     @read_queue = []
-    @raise_on_write = nil
-    @raise_on_read = nil
     @write_returns = nil
   end
 
-  attr_accessor :raise_on_write, :raise_on_read, :write_returns
+  attr_accessor :write_returns
 
   def queue_read(bytes)
     @read_queue << bytes
   end
 
   def write(addr, *args, **opts)
-    raise @raise_on_write if @raise_on_write
     @writes << { addr: addr, args: args, opts: opts }
     @write_returns || args.flatten.size
   end
 
   def read(addr, length, reg = nil, **opts)
-    raise @raise_on_read if @raise_on_read
     @reads << { addr: addr, length: length, reg: reg, opts: opts }
     @read_queue.shift || ("\x00".b * length)
   end
